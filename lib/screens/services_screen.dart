@@ -10,6 +10,9 @@ import 'solicitud_credito_screens.dart';
 import 'campo_screens.dart';
 import 'calificar_servicio_screen.dart';
 import 'reclamos_screen.dart';
+import 'transferencias_terceros_screen.dart';
+import 'metas_ahorro_screen.dart';
+import 'turnos_socio_screen.dart';
 import '../services/plan_service.dart';
 
 class ServicesScreen extends StatelessWidget {
@@ -82,6 +85,30 @@ class ServicesScreen extends StatelessWidget {
               ),
             );
           }),
+          _buildServiceTile(
+              context,
+              Icons.qr_code_scanner,
+              'Transferencias a Terceros & QR',
+              'Envía a otros socios o cobra con QR',
+              'Nuevo QR',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const TransferenciasTercerosScreen()))),
+          _buildServiceTile(
+              context,
+              Icons.savings_outlined,
+              'Metas de Ahorro Programado',
+              'Reserva fondos y controla tu progreso',
+              'Metas',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const MetasAhorroScreen()))),
+          _buildServiceTile(
+              context,
+              Icons.confirmation_number_outlined,
+              'Turnos en Agencia (Ticket QR)',
+              'Cola digital para Caja u Oficial',
+              'Cola QR',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const TurnosSocioScreen()))),
           _buildServiceTile(context, Icons.credit_card, 'Pago Móvil de Cuotas',
               'Amortización y recibos digitales', 'Débito Auto',
               onTap: () => Navigator.of(context).push(
