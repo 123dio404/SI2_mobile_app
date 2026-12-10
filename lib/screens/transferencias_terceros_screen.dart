@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../core/theme/app_colors.dart';
@@ -23,7 +24,6 @@ class _TransferenciasTercerosScreenState
   final _cuentasService = CuentasService();
   final _api = NuevosCuService();
   final _destinoCtrl = TextEditingController();
-  final _qrCtrl = TextEditingController();
   final _montoCtrl = TextEditingController();
   final _glosaCtrl = TextEditingController();
 
@@ -82,17 +82,25 @@ class _TransferenciasTercerosScreenState
     }
   }
 
-  void _onQrChanged(String val) {
+  Future<void> _escanearQrConCamara() async {
+    final raw = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const _QrScannerScreen()),
+    );
+    if (!mounted || raw == null || raw.trim().isEmpty) return;
     try {
-      final decoded = jsonDecode(val);
+      final decoded = jsonDecode(raw);
       if (decoded is Map &&
           decoded['tipo'] == 'NEXACOOP_CUENTA_QR' &&
           decoded['numero_cuenta'] != null) {
         final numCuenta = decoded['numero_cuenta'].toString();
         _destinoCtrl.text = numCuenta;
-        _buscarDestinatario(numCuenta);
+        await _buscarDestinatario(numCuenta);
+      } else {
+        setState(() => _error = 'El QR escaneado no pertenece a una cuenta NexaCoop.');
       }
-    } catch (_) {}
+    } catch (_) {
+      setState(() => _error = 'Código QR no válido para transferencia.');
+    }
   }
 
   Future<void> _generarMiQr() async {
@@ -203,12 +211,12 @@ class _TransferenciasTercerosScreenState
                             const InputDecoration(border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
-                      TextField(
-                        controller: _qrCtrl,
-                        onChanged: _onQrChanged,
-                        decoration: const InputDecoration(
-                          labelText: 'Pegar payload QR (opcional)',
-                          border: OutlineInputBorder(),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _escanearQrConCamara,
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                          label: const Text('Escanear QR con cámara'),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -340,6 +348,75 @@ class _TransferenciasTercerosScreenState
                 ],
               ],
             ),
+    );
+  }
+}
+
+class _QrScannerScreen extends StatefulWidget {
+  const _QrScannerScreen();
+
+  @override
+  State<_QrScannerScreen> createState() => _QrScannerScreenState();
+}
+
+class _QrScannerScreenState extends State<_QrScannerScreen> {
+  final MobileScannerController _controller = MobileScannerController();
+  bool _handled = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Escanear QR de Cuenta')),
+      body: Stack(
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: (capture) {
+              if (_handled) return;
+              for (final barcode in capture.barcodes) {
+                final val = barcode.rawValue;
+                if (val != null && val.isNotEmpty) {
+                  _handled = true;
+                  Navigator.of(context).pop(val);
+                  return;
+                }
+              }
+            },
+          ),
+          Center(
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.greenAccent, width: 3),
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
+          const Positioned(
+            bottom: 32,
+            left: 24,
+            right: 24,
+            child: Card(
+              color: Colors.black87,
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'Apunta la cámara al código QR de la cuenta destino',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
